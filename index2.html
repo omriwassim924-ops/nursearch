@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NurSearch | Omri Wassim 3NWB</title>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark-green: #064e3b;
+            --cream: #fdfbf7;
+        }
+
+        body, html { margin: 0; padding: 0; font-family: 'Arial', sans-serif; background: var(--cream); color: #333; height: 100%; }
+
+        /* --- HOME SCHERM --- */
+        #home-screen {
+            height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1542810634-71277d95dcbb?q=80&w=2070');
+            background-size: cover; background-position: center;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; text-align: center;
+        }
+        .logo { font-size: 4rem; font-weight: bold; margin-bottom: 10px; text-shadow: 2px 2px 10px rgba(0,0,0,0.5); }
+        .logo span { color: var(--gold); }
+        
+        .search-container { width: 90%; max-width: 600px; margin-top: 20px; }
+        .search-input { 
+            width: 100%; padding: 18px 25px; border-radius: 50px; border: none; 
+            font-size: 1.1rem; outline: none; box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .author-tag { margin-top: 40px; font-size: 1rem; color: var(--gold); font-weight: bold; letter-spacing: 1px; border: 1px solid var(--gold); padding: 10px 20px; border-radius: 5px; }
+
+        /* --- RESULTATEN SCHERM --- */
+        #results-screen { display: none; min-height: 100vh; }
+        .top-nav { background: var(--dark-green); padding: 15px 5%; display: flex; align-items: center; gap: 20px; position: sticky; top: 0; }
+        .logo-small { color: white; font-weight: bold; font-size: 1.5rem; cursor: pointer; text-decoration: none; }
+        .logo-small span { color: var(--gold); }
+        
+        .result-area { max-width: 800px; margin: 40px auto; padding: 20px; }
+        .result-card { background: white; padding: 30px; border-radius: 15px; border-left: 8px solid var(--gold); box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .result-card h2 { color: var(--dark-green); margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .category { font-size: 0.8rem; font-weight: bold; color: var(--gold); text-transform: uppercase; margin-bottom: 5px; display: block; }
+        .desc { line-height: 1.7; font-size: 1.1rem; color: #444; }
+
+        .no-result { text-align: center; margin-top: 100px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div id="home-screen">
+        <div class="logo">Nur<span>Search</span></div>
+        <p>De grootste Islamitische zoekmachine van Nederland</p>
+        <div class="search-container">
+            <input type="text" id="homeInput" class="search-input" placeholder="Zoek op Allah, Ramadan, Gebed, Mekka..." onkeypress="handleSearch(event, 'home')">
+        </div>
+        <div class="author-tag">Gemaakt door Omri Wassim 3NWB</div>
+    </div>
+
+    <div id="results-screen">
+        <div class="top-nav">
+            <div class="logo-small" onclick="location.reload()">Nur<span>Search</span></div>
+            <input type="text" id="resInput" class="search-input" style="padding: 10px 20px; font-size: 1rem;" onkeypress="handleSearch(event, 'res')">
+        </div>
+        <div id="output" class="result-area"></div>
+        <div style="text-align: center; color: #aaa; font-size: 0.8rem; padding-bottom: 40px;">NurSearch Project | Omri Wassim 3NWB</div>
+    </div>
+
+    <script>
+        // DE GIGANTISCHE DATABASE
+        const database = [
+            { key: ["allah", "god"], cat: "Geloof", title: "Allah", desc: "Allah is de enige ware God, de Schepper en Onderhouder van het universum. Hij heeft geen partners of kinderen." },
+            { key: ["tawheed", "eenheid"], cat: "Geloof", title: "Tawheed", desc: "De kern van de Islam: het geloof in de absolute eenheid van Allah." },
+            { key: ["shahada", "getuigenis"], cat: "Zuil", title: "Shahada", desc: "De geloofsgetuigenis: 'Er is geen god dan Allah en Muhammad is Zijn profeet.'" },
+            { key: ["salat", "gebed", "bidden"], cat: "Ritueel", title: "Salat (Gebed)", desc: "De vijf verplichte gebeden per dag: Fajr, Dhuhr, Asr, Maghrib en Isha." },
+            { key: ["ramadan", "vasten", "sawm"], cat: "Zuil", title: "Ramadan", desc: "De negende maand van de islamitische kalender waarin moslims vasten van zonsopgang tot zonsondergang." },
+            { key: ["zakat", "aalmoes", "geld"], cat: "Zuil", title: "Zakat", desc: "De verplichte liefdadigheid (2,5%) voor de armen en behoeftigen." },
+            { key: ["hajj", "hadj", "bedevaart"], cat: "Zuil", title: "Hajj", desc: "De bedevaart naar Mekka die een moslim eens in zijn leven moet maken als hij daartoe in staat is." },
+            { key: ["koran", "quran", "boek"], cat: "Teksten", title: "De Heilige Koran", desc: "Het letterlijke woord van Allah, geopenbaard aan Profeet Muhammad (vzmh) via de engel Jibril." },
+            { key: ["muhammad", "mohammed", "profeet"], cat: "Personen", title: "Profeet Muhammad (vzmh)", desc: "De laatste profeet en boodschapper van Allah, een voorbeeld voor de gehele mensheid." },
+            { key: ["abu bakr"], cat: "Personen", title: "Abu Bakr as-Siddiq", desc: "De eerste Kalief en de beste vriend van de Profeet." },
+            { key: ["umar"], cat: "Personen", title: "Umar ibn al-Khattab", desc: "De tweede Kalief, bekend om zijn rechtvaardigheid." },
+            { key: ["mekka", "mecca", "kaaba"], cat: "Plaatsen", title: "Mekka", desc: "De heiligste stad in de Islam waar de Kaaba staat." },
+            { key: ["medina", "madinah"], cat: "Plaatsen", title: "Medina", desc: "De stad van de Profeet (vzmh) en de plek waar hij begraven ligt." },
+            { key: ["wudu", "wassing"], cat: "Ritueel", title: "Wudu", desc: "De rituele wassing met water voor het gebed." },
+            { key: ["jannah", "paradijs"], cat: "Geloof", title: "Jannah", desc: "Het Paradijs, de eeuwige beloning voor de gelovigen." },
+            { key: ["jahannam", "hel"], cat: "Geloof", title: "Jahannam", desc: "De hel, de plek van bestraffing voor ongelovigen en zondaars." },
+            { key: ["halal"], cat: "Wet", title: "Halal", desc: "Datgene wat toegestaan en rein is volgens de islamitische wetgeving." },
+            { key: ["haram"], cat: "Wet", title: "Haram", desc: "Datgene wat verboden is volgens de islamitische wetgeving." },
+            { key: ["sabur", "sabr", "geduld"], cat: "Ethiek", title: "Sabr (Geduld)", desc: "Geduld en volharding tonen in moeilijke tijden voor de zaak van Allah." },
+            { key: ["iman", "geloof"], cat: "Geloof", title: "Iman", desc: "De innerlijke overtuiging van een moslim in de zes zuilen van geloof." }
+        ];
+
+        function handleSearch(e, source) {
+            if (e.key === 'Enter') {
+                const val = (source === 'home') ? document.getElementById('homeInput').value : document.getElementById('resInput').value;
+                executeSearch(val);
+            }
+        }
+
+        function executeSearch(query) {
+            query = query.toLowerCase().trim();
+            if (!query) return;
+
+            // Wissel van scherm
+            document.getElementById('home-screen').style.display = 'none';
+            document.getElementById('results-screen').style.display = 'block';
+            document.getElementById('resInput').value = query;
+
+            const output = document.getElementById('output');
+            output.innerHTML = ""; // Maak leeg
+
+            // Zoek in database
+            const matches = database.filter(item => 
+                item.key.some(k => query.includes(k) || k.includes(query))
+            );
+
+            if (matches.length > 0) {
+                matches.forEach(item => {
+                    output.innerHTML += `
+                        <div class="result-card">
+                            <span class="category">${item.cat}</span>
+                            <h2>${item.title}</h2>
+                            <p class="desc">${item.desc}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                output.innerHTML = `
+                    <div class="no-result">
+                        <h2>Geen resultaten voor "${query}"</h2>
+                        <p>Probeer een ander woord zoals: <b>Allah, Gebed, Ramadan of Koran</b>.</p>
+                    </div>
+                `;
+            }
+            window.scrollTo(0,0);
+        }
+    </script>
+</body>
+</html>
